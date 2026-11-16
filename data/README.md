@@ -4,6 +4,12 @@ What each source is, where it comes from, and what to watch out for. All sources
 Patent corpora are large (tens of GB), so they are not in git: each section says how to download them. The only
 files in this folder are the PatentsView documentation (`patentsview/`).
 
+**Shared data folder** (link to be added). It holds a ready-made extract of PatentsView in Parquet: every US patent
+granted and every application published in 2024–2025, with titles, abstracts, claims, CPC codes and full
+descriptions, plus every semiconductor patent and application from 1976 to 2025 with titles, abstracts, claims and
+CPC codes, and a copy of the AI Patent Dataset (section 6). Its `MANIFEST.md` lists the files, the row counts and
+how the extract was built.
+
 | Source | Text | Coverage | Size | Access | Licence |
 |---|---|---|---|---|---|
 | [1. PatentsView final release: metadata and abstracts](#1-patentsview-final-release-metadata-and-abstracts) | title, abstract | US grants 1976–2024, US applications 2001–2024 | 33 GB zipped, 72 files | Zenodo, no login | CC BY 4.0 |
@@ -11,7 +17,7 @@ files in this folder are the PatentsView documentation (`patentsview/`).
 | [3. Harvard USPTO Patent Dataset (HUPD)](#3-harvard-uspto-patent-dataset-hupd) | title, abstract, claims, description | US applications filed 2004–2018 | 62 GB | Hugging Face, no login | CC BY-SA 4.0 |
 | [4. EPO full-text data for text analytics](#4-epo-full-text-data-for-text-analytics) | title, abstract, description, claims | EP publications since 1978 | ~210 GB unzipped | Google Cloud bucket, user pays download | CC BY 4.0 |
 | [5. Google Patents Public Data (BigQuery)](#5-google-patents-public-data-bigquery) | title, abstract, claims, description | worldwide | ~0.9 TB table | BigQuery, Google account | CC BY 4.0 |
-| [6. USPTO AI Patent Dataset (AIPD 2023)](#6-uspto-ai-patent-dataset-aipd-2023) | none (scores) | US grants and applications 1976–2023 | 764 MB zipped CSV | USPTO account with MFA | US government data |
+| [6. USPTO AI Patent Dataset (AIPD 2023)](#6-uspto-ai-patent-dataset-aipd-2023) | none (scores) | US grants and applications 1976–2023 | 818 MB zipped CSV | shared data folder, or USPTO account with MFA | US government data |
 
 [7. Patent classifications and the semiconductor sector](#7-patent-classifications-and-the-semiconductor-sector)
 explains a recent change in the CPC that affects any semiconductor subset.
@@ -60,7 +66,9 @@ record's file list with sizes and checksums is at https://zenodo.org/api/records
 
 **Quirks.**
 - This is a frozen snapshot: nothing after 2024 will be added. PatentsView's live data moved to the USPTO Open
-  Data Portal (data.uspto.gov), which needs a USPTO.gov account with multi-factor authentication. The PatentSearch
+  Data Portal (data.uspto.gov), which needs a USPTO.gov account with multi-factor authentication and asks for a
+  captcha for each file; the release of 10 Apr 2026 there runs to 31 Dec 2025 and is the source of the shared
+  data folder. The PatentSearch
   API was down when checked (1 Nov 2026).
 - `patent_id` is text, not a number: design, plant and reissue patents have prefixes (`D345393`, `PP25533`,
   `RE…`). Read it as a string. `pgpub_id` is an 11-digit publication number (year + 7 digits).
@@ -229,7 +237,10 @@ knowledge processing, planning and control, AI hardware), with binary prediction
 
 **Provider.** USPTO, Office of the Chief Economist.
 
-**Files.** `ai_model_predictions.csv.zip` (764 MB), also in Stata and TSV formats.
+**Files.** `ai_model_predictions.csv.zip` (818 MB zipped, 3.0 GB unzipped, file released 3 Feb 2026), also in
+Stata format. Columns: `doc_id`, `flag_patent` (1 = granted patent, 0 = pre-grant publication), `pub_dt`, `appl_id`,
+then for each component a score `ai_score_*` and predictions `predict50_*`, `predict86_*`, `predict93_*` (0/1 at
+three thresholds), plus `predict*_any_ai`.
 
 **Coverage and granularity.** 15.4 million US patents and pre-grant publications, 1976–2023. One row per document.
 The 2023 version was corrected on 8 Jan 2025.
@@ -243,8 +254,9 @@ The 2023 version was corrected on 8 Jan 2025.
 
 **How to get it.** https://www.uspto.gov/ip-policy/economic-research/research-datasets/artificial-intelligence-patent-dataset,
 files at https://data.uspto.gov/bulkdata/datasets/ecopatai. Since June 2026 downloads need a USPTO.gov account
-with multi-factor authentication, which can be hard to set up from outside the US. The lab may be able to provide
-a copy (to be confirmed).
+with multi-factor authentication, which can be hard to set up from outside the US. A copy of the file is in the
+shared data folder (`aipd/`). The USPTO stopped maintaining the dataset on 1 Nov 2025, so there will be no update
+beyond 2023.
 
 **Quirks.**
 - The scores say which AI techniques a patent involves, not what role AI plays in the invention.
@@ -256,12 +268,14 @@ a copy (to be confirmed).
 
 The Cooperative Patent Classification (CPC) is revised several times a year, and patent offices reclassify old
 patents to the current scheme. On 1 Jan 2026 subclass **H01L** (semiconductor devices) was deleted and its content
-split across the subclasses of **H10** (H10B, H10D, H10F, H10H, H10K, H10N).
+moved to the subclasses of **H10** (H10B, H10D, H10F, H10H, H10K, H10N, and the new H10P and H10W).
 
-- The PatentsView "current" CPC (sections 1–2) dates from Dec 2024, before the deletion. Its title file already
-  lists H10B, H10D, H10F, H10H, H10K and H10N, but H01L was still in use.
-- Sources updated after 1 Jan 2026 classify the same patents under H10 only.
-- A semiconductor subset defined by CPC codes therefore changes with the version of the classification. Combining
-  H01L and H10 covers both.
+- The Zenodo release (sections 1–2, Dec 2024) uses the classification before the change: H01L is the main
+  semiconductor subclass there.
+- In the Open Data Portal release of Apr 2026 (the source of the shared data folder), most semiconductor patents
+  carry H10 codes, including H10P and H10W, back to 1976. H01L codes still appear, mainly in groups H01L21, H01L23,
+  H01L25 and the indexing codes H01L2224 and H01L2924; 9,087 granted patents have an H01L code but no H10 code.
+- A semiconductor subset defined by CPC codes therefore depends on the release. The shared data folder uses any
+  current code in H01L or H10.
 
 CPC scheme and concordance tables (free): https://www.cooperativepatentclassification.org.
