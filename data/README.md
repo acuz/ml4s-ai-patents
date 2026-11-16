@@ -4,7 +4,7 @@ What each source is, where it comes from, and what to watch out for. All sources
 Patent corpora are large (tens of GB), so they are not in git: each section says how to download them. The only
 files in this folder are the PatentsView documentation (`patentsview/`).
 
-**Shared data folder** (link to be added). It holds a ready-made extract of PatentsView in Parquet: every US patent
+**[Shared data folder](https://alumnisssup-my.sharepoint.com/:f:/g/personal/angelo_cuzzola_santannapisa_it/IgCxO212c1bpSK1V5KkmrVQSAayGI-TAIDr7LcWvNMWPHSI?e=A7oULv).** It holds a ready-made extract of PatentsView in Parquet: every US patent
 granted and every application published in 2024–2025, with titles, abstracts, claims, CPC codes and full
 descriptions, plus every semiconductor patent and application from 1976 to 2025 with titles, abstracts, claims and
 CPC codes, and a copy of the AI Patent Dataset (section 6). Its `MANIFEST.md` lists the files, the row counts and
