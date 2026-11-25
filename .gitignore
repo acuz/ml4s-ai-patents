@@ -1,2 +1,11 @@
-
 ai_model_predictions.csv
+/ai_model_predictions.csv
+data/pregrant/
+data/descriptions_2024_2025/
+data/
+
+# OS and Python/Jupyter files
+.DS_Store
+__pycache__/
+.ipynb_checkpoints/
+output/

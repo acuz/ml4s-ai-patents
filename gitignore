@@ -1,9 +1,0 @@
-# Raw data (large, downloaded from USPTO / PatentsView)
-/ai_model_predictions.csv
-/pregrant/
-/descriptions_2024_2025/
-
-# OS and Python/Jupyter files
-.DS_Store
-__pycache__/
-.ipynb_checkpoints/
