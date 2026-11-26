@@ -75,6 +75,13 @@ VOCABULARY = {
         "teacher data",
         "labeled data",
         "labelled data",
+        "pre-trained",
+        "pretrained",
+        # bare forms: in titles and abstracts of chip patents they almost always mean machine learning
+        # (checked on the 2024 sample); terms such as "machine learning" still win when longer
+        "learning",
+        "learn",
+        "learned",
     ],
     "methods": [
         # learning paradigms
@@ -156,6 +163,7 @@ VOCABULARY = {
         "bayesian network",
         "hidden markov model",
         "gaussian process regression",
+        "predictive model",  # moved from AMBIGUOUS: in titles/abstracts mostly models trained on data
         "regression tree",
         "bayesian model",
         "bayesian inference",
@@ -187,6 +195,7 @@ VOCABULARY = {
     ],
     "applications": [
         "computer vision",
+        "pattern recognition",  # moved from AMBIGUOUS: in titles/abstracts mostly trained recognition algorithms
         "activity recognition",
         "emotion recognition",
         "image classification",
@@ -329,17 +338,19 @@ ACRONYMS = [
 
 # Close to AI hardware or AI-for-manufacturing, but common outside AI. Excluded by default.
 AMBIGUOUS = [
+    # compute-in-memory and MAC units often serve neural networks, but the terms do not name AI
     "compute-in-memory",
     "computing-in-memory",
     "computation-in-memory",
     "processing-in-memory",
     "in-memory computing",
     "in-memory computation",
-    "near-memory computing",
-    "systolic array",
+    "in-memory processing",
     "multiply-accumulate",
     "multiply-and-accumulate",
     "multiplication-accumulation",
+    "near-memory computing",
+    "systolic array",
     "crossbar array",
     "cross-bar array",
     "memristor",
@@ -356,7 +367,6 @@ AMBIGUOUS = [
     "anomaly detection",
     "digital twin",
     "machine vision",
-    "pattern recognition",
     "image recognition",
     "face recognition",
     "facial recognition",
@@ -371,7 +381,6 @@ AMBIGUOUS = [
     "fuzzy logic",
     "bayesian optimization",
     "automatic defect classification",
-    "predictive model",
     "weight value",
     "weight data",
     "matrix multiplication",
