@@ -6,6 +6,7 @@ data/
 
 # OS and Python/Jupyter files
 .DS_Store
+.venv*/
 __pycache__/
 .ipynb_checkpoints/
 output/
