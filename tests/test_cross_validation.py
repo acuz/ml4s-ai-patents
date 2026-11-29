@@ -47,23 +47,28 @@ class CrossValidationTest(unittest.TestCase):
             def predict_proba(self, indices):
                 return pd.DataFrame(0.6, index=range(len(indices)), columns=cv.TARGETS)
 
-        def features(train, held_out):
+        def features(train, held_out, use_fasttext):
             self.assertFalse(set(train.index) & set(held_out.index))
             return (train.index,), (held_out.index,)
+
+        assignments = self.frame[["patent_id"]].copy()
+        groups = cv.abstract_groups(self.frame["abstract"])
+        assignments["abstract_group"] = groups
+        for fold, (_, test) in enumerate(cv.grouped_splits(cv.true_labels(self.frame), groups, 5), 1):
+            assignments.loc[test, "outer_fold"] = fold
 
         with (
             patch.object(cv, "_fit_features", side_effect=features) as fit_features,
             patch.object(cv, "_fit_model", return_value=Model()),
         ):
-            results = cv.cross_validate(self.frame)
+            results = cv.cross_validate(self.frame, assignments.iloc[::-1])
 
         self.assertEqual(fit_features.call_count, 5 * (3 + 1))
         self.assertTrue(results["patent_id"].is_unique)
         self.assertEqual(results["patent_id"].tolist(), self.frame["patent_id"].tolist())
-        self.assertEqual(results["outer_fold"].nunique(), 5)
+        np.testing.assert_array_equal(results["outer_fold"], assignments["outer_fold"])
         self.assertEqual(results.groupby("abstract_group")["outer_fold"].nunique().max(), 1)
         self.assertFalse(results.filter(regex=r"^(pred|prob|true)_").isna().any().any())
-
 
 if __name__ == "__main__":
     unittest.main()
