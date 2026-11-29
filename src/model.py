@@ -71,8 +71,12 @@ class HierarchicalPatentClassifier:
 
         Thresholds are keyed by target and default to 0.5
         """
+        return self.labels_from_proba(self.predict_proba(tfidf, embeddings), thresholds)
+
+    @staticmethod
+    def labels_from_proba(scores, thresholds=None):
+        """Apply the hierarchy to previously computed probability scores"""
         thresholds = {} if thresholds is None else thresholds
-        scores = self.predict_proba(tfidf, embeddings)
         has_ai = scores["ai_presence"] >= thresholds.get("ai_presence", 0.5)
 
         predictions = pd.DataFrame({"no_ai": ~has_ai})
