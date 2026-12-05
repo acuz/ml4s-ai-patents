@@ -117,12 +117,16 @@ def _claim_snippets(claim):
         yield " ".join(claim[starts[left]:ends[right - 1]].split())
 
 
-def _append_snippets(abstract, claims_with_terms, first_independent_claim, doc_type):
+def _snippets(claims_with_terms, first_independent_claim, doc_type):
     boundary = GRANT_BOUNDARY if doc_type == "granted" else APPLICATION_BOUNDARY
     claims = boundary.split(claims_with_terms) if pd.notna(claims_with_terms) else []
     if doc_type == "granted" and pd.notna(first_independent_claim):
         claims.append(first_independent_claim)
-    snippets = list(dict.fromkeys(snippet for claim in claims for snippet in _claim_snippets(claim)))
+    return list(dict.fromkeys(snippet for claim in claims for snippet in _claim_snippets(claim)))
+
+
+def _append_snippets(abstract, claims_with_terms, first_independent_claim, doc_type):
+    snippets = _snippets(claims_with_terms, first_independent_claim, doc_type)
     if not snippets:
         return abstract
     if pd.notna(abstract) and abstract:
@@ -181,10 +185,16 @@ def prepare_phase2(
     with_snippets = baseline.assign(abstract=[
         _append_snippets(*row) for row in joined[claim_columns].itertuples(index=False, name=None)
     ])
+    # The same snippets in their own column, for features that treat claims as a separate field
+    with_claims = baseline.assign(claims=[
+        "\n".join(_snippets(*row))
+        for row in joined[claim_columns[1:]].itertuples(index=False, name=None)
+    ])
 
     output_dir.mkdir(parents=True, exist_ok=True)
     baseline.to_parquet(output_dir / "baseline.parquet", index=False)
     with_snippets.to_parquet(output_dir / "with_snippets.parquet", index=False)
+    with_claims.to_parquet(output_dir / "with_claims.parquet", index=False)
     folds.to_parquet(output_dir / "folds.parquet", index=False)
     print(f"Saved paired inputs and shared folds to {output_dir}", flush=True)
 

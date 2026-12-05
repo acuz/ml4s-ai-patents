@@ -21,8 +21,8 @@ class HierarchicalPatentClassifierTest(unittest.TestCase):
         )
         model = HierarchicalPatentClassifier()
         with patch.object(model, "predict_proba", return_value=scores):
-            predictions = model.predict(None, None)
-            adjusted = model.predict(None, None, thresholds={"ai_presence": 0.9})
+            predictions = model.predict(None)
+            adjusted = model.predict(None, thresholds={"ai_presence": 0.9})
 
         expected = [
             [True, False, False, False, False, False],
@@ -33,8 +33,7 @@ class HierarchicalPatentClassifierTest(unittest.TestCase):
         self.assertEqual(predictions.to_numpy().tolist(), expected)
         self.assertTrue(adjusted["no_ai"].all())
 
-    def test_fit_uses_all_rows_for_scaling_and_only_labeled_rows_for_roles(self):
-        embeddings = np.arange(8, dtype=float).reshape(4, 2)
+    def test_fit_uses_only_labeled_rows_for_roles(self):
         tfidf = sparse.eye(4, format="csr")
         labels = pd.DataFrame(
             {
@@ -44,16 +43,15 @@ class HierarchicalPatentClassifierTest(unittest.TestCase):
         )
         model = HierarchicalPatentClassifier(C={"tool": 2.0}, class_weight={"tool": "balanced"})
         with patch.object(model, "_fit_binary", wraps=model._fit_binary) as fit_binary:
-            model.fit(tfidf, embeddings, labels)
+            model.fit(tfidf, labels)
 
-        np.testing.assert_array_equal(model.scaler_.mean_, embeddings.mean(axis=0))
-        self.assertEqual(fit_binary.call_args_list[0].args[1].shape, (4, 6))
+        self.assertEqual(fit_binary.call_args_list[0].args[1].shape, (4, 4))
         for call in fit_binary.call_args_list[1:]:
-            self.assertEqual(call.args[1].shape, (2, 6))
+            self.assertEqual(call.args[1].shape, (2, 4))
             np.testing.assert_array_equal(call.args[2], [True, False])
         self.assertEqual(model.models_["tool"].C, 2.0)
         self.assertEqual(model.models_["tool"].class_weight, "balanced")
-        self.assertEqual(model.predict_proba(tfidf, embeddings).shape, (4, 5))
+        self.assertEqual(model.predict_proba(tfidf).shape, (4, 5))
 
 
 if __name__ == "__main__":

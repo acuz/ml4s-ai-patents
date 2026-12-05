@@ -71,8 +71,8 @@ def grouped_splits(labels, groups, n_splits):
     return splitter.split(labels, strata, groups)
 
 
-def _fit_features(train, validation, use_fasttext):
-    extractor = Phase1FeatureExtractor(use_fasttext=use_fasttext).fit(train)
+def _fit_features(train, validation):
+    extractor = Phase1FeatureExtractor().fit(train)
     return extractor.transform(train), extractor.transform(validation)
 
 
@@ -80,7 +80,7 @@ def _fit_model(features, labels, config):
     return HierarchicalPatentClassifier(
         C={target: choice[0] for target, choice in config.items()},
         class_weight={target: choice[1] for target, choice in config.items()},
-    ).fit(*features, labels)
+    ).fit(features, labels)
 
 
 def _predict(scores, config):
@@ -102,18 +102,18 @@ def _shared_search(inner_scores, truth):
     return dict.fromkeys(TARGETS, choice)
 
 
-def _select_parameters(frame, truth, groups, use_fasttext):
+def _select_parameters(frame, truth, groups):
     inner_scores = {
         params: pd.DataFrame(index=range(len(frame)), columns=TARGETS, dtype=float)
         for params in MODEL_GRID
     }
     for train_idx, valid_idx in grouped_splits(truth, groups, n_splits=3):
         train, valid = frame.iloc[train_idx], frame.iloc[valid_idx]
-        train_features, valid_features = _fit_features(train, valid, use_fasttext)
+        train_features, valid_features = _fit_features(train, valid)
         for params, scores in inner_scores.items():
             config = dict.fromkeys(TARGETS, (*params, 0.5))
             model = _fit_model(train_features, train, config)
-            scores.iloc[valid_idx] = model.predict_proba(*valid_features).to_numpy()
+            scores.iloc[valid_idx] = model.predict_proba(valid_features).to_numpy()
     return _shared_search(inner_scores, truth)
 
 
@@ -134,7 +134,7 @@ def _align_folds(frame, assignments):
     return aligned
 
 
-def cross_validate(frame, assignments, *, use_fasttext=True):
+def cross_validate(frame, assignments):
     """Return one prediction per patent using the saved outer fold assignments"""
     frame = frame.reset_index(drop=True)
     assignments = _align_folds(frame, assignments)
@@ -145,12 +145,10 @@ def cross_validate(frame, assignments, *, use_fasttext=True):
         held_out = assignments["outer_fold"].to_numpy() == fold
         train_idx, test_idx = np.flatnonzero(~held_out), np.flatnonzero(held_out)
         train, test = frame.iloc[train_idx], frame.iloc[test_idx]
-        config = _select_parameters(
-            train, truth.iloc[train_idx], groups[train_idx], use_fasttext
-        )
-        train_features, test_features = _fit_features(train, test, use_fasttext)
+        config = _select_parameters(train, truth.iloc[train_idx], groups[train_idx])
+        train_features, test_features = _fit_features(train, test)
         model = _fit_model(train_features, train, config)
-        scores = model.predict_proba(*test_features).set_axis(test_idx)
+        scores = model.predict_proba(test_features).set_axis(test_idx)
         predictions = _predict(scores, config)
         parameters = {
             f"{name}_{target}": value
@@ -193,9 +191,6 @@ def main():
         "--folds", type=Path, default=Path("output/phase1_oof_predictions.parquet")
     )
     parser.add_argument("--output-dir", type=Path, default=Path("output"))
-    parser.add_argument(
-        "--features", choices=("tfidf-fasttext", "tfidf-only"), default="tfidf-fasttext"
-    )
     args = parser.parse_args()
     frame = pd.read_parquet(args.input)
     assignments = pd.read_parquet(args.folds, columns=["patent_id", "outer_fold", "abstract_group"])
@@ -204,8 +199,8 @@ def main():
         "python": platform.python_version(),
         "packages": {dist.metadata["Name"]: dist.version for dist in distributions()},
     }
-    features = args.features.replace("-", "_")
-    prefix = args.output_dir / f"phase1_{features}_shared"
+    name = "tfidf_claims" if "claims" in frame.columns else "tfidf"
+    prefix = args.output_dir / f"phase1_{name}_shared"
     predictions_path = prefix.with_name(f"{prefix.name}_oof.parquet")
     metrics_path = prefix.with_name(f"{prefix.name}_metrics.csv")
     versions_path = prefix.with_name(f"{prefix.name}_versions.json")
@@ -213,11 +208,9 @@ def main():
     if any(path.resolve() in inputs for path in (predictions_path, metrics_path, versions_path)):
         raise ValueError("Outputs must be separate from the inputs")
 
-    print(f"Evaluating {args.features} with shared tuning", flush=True)
+    print("Evaluating TF-IDF features with shared tuning", flush=True)
     with threadpool_limits(limits=1):
-        results = cross_validate(
-            frame, assignments, use_fasttext=args.features == "tfidf-fasttext",
-        )
+        results = cross_validate(frame, assignments)
     results.to_parquet(predictions_path, index=False)
     metrics = category_metrics(results)
     metrics.to_csv(metrics_path)

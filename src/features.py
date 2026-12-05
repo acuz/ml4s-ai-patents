@@ -1,94 +1,62 @@
-"""Phase 1 text features for patent dataframes with title and abstract columns"""
+"""TF-IDF features for patent dataframes with title, abstract and optional claims columns"""
 
-import re
-from zlib import crc32
-
-import numpy as np
-from gensim.models import FastText
 from scipy import sparse
 from sklearn.base import BaseEstimator
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.utils.validation import check_is_fitted
 
 
-TFIDF_FIELDS = {
-    "title": {"max_features": 2000, "min_df": 5},
-    "abstract": {"max_features": 4000, "min_df": 10},
-}
 TFIDF_PATTERN = r"(?u)\b[a-zA-Z][a-zA-Z0-9-]{1,}\b"
-TOKEN_RX = re.compile(r"[a-zA-Z][a-zA-Z0-9-]+")
-FT_DIM = 100
+# Word unigrams and bigrams, so phrases such as "neural network" get their own column
+WORDS = {
+    "ngram_range": (1, 2),
+    "min_df": 3,
+    "sublinear_tf": True,
+    "stop_words": "english",
+    "token_pattern": TFIDF_PATTERN,
+}
+# Character 3 to 5 grams inside word boundaries catch spelling variants and rare terms
+CHARS = {
+    "analyzer": "char_wb",
+    "ngram_range": (3, 5),
+    "min_df": 5,
+    "max_features": 30000,
+    "sublinear_tf": True,
+}
+# One or more vectorizers per field. Claims are used only when the input has them
+TFIDF_FIELDS = {
+    "title": [{**WORDS, "max_features": 5000}],
+    "abstract": [{**WORDS, "max_features": 30000}, CHARS],
+    "claims": [{**WORDS, "max_features": 30000}, CHARS],
+}
+OPTIONAL_FIELDS = {"claims"}
 SEED = 42
-
-
-def _tokenize(text):
-    return TOKEN_RX.findall(text.lower())
-
-
-def _stable_hash(token):
-    return crc32(token.encode("utf-8"))
-
-
-def _field_embeddings(texts, word_vectors):
-    embeddings = np.zeros((len(texts), FT_DIM), dtype=np.float32)
-    for row, text in enumerate(texts):
-        tokens = _tokenize(text)
-        if tokens:
-            embeddings[row] = np.mean([word_vectors[token] for token in tokens], axis=0)
-    return embeddings
 
 
 class Phase1FeatureExtractor(BaseEstimator):
     """Fit a fresh extractor on each training fold and reuse it for validation"""
 
-    def __init__(self, *, use_fasttext=True):
-        self.use_fasttext = use_fasttext
-
     def fit(self, frame):
-        """Learn field vocabularies and a shared fastText model from frame"""
-        vectorizers = {}
-        sentences = []
-        for field, params in TFIDF_FIELDS.items():
-            texts = frame[field].fillna("")
-            vectorizer = TfidfVectorizer(
-                **params,
-                sublinear_tf=True,
-                stop_words="english",
-                token_pattern=TFIDF_PATTERN,
-            )
-            vectorizers[field] = vectorizer.fit(texts)
-            if self.use_fasttext:
-                sentences.extend(tokens for tokens in map(_tokenize, texts) if tokens)
-
-        fasttext = FastText(
-            sentences=sentences,
-            vector_size=FT_DIM,
-            window=5,
-            min_count=5,
-            workers=1,
-            epochs=5,
-            seed=SEED,
-            hashfxn=_stable_hash,
-        ) if self.use_fasttext else None
-        self.vectorizers_ = vectorizers
-        self.fasttext_ = fasttext
+        """Learn the TF-IDF vocabularies of every field present in frame"""
+        missing = set(TFIDF_FIELDS) - OPTIONAL_FIELDS - set(frame.columns)
+        if missing:
+            raise ValueError(f"Missing text columns: {sorted(missing)}")
+        self.vectorizers_ = [
+            (field, TfidfVectorizer(**params).fit(frame[field].fillna("")))
+            for field, settings in TFIDF_FIELDS.items()
+            if field in frame.columns
+            for params in settings
+        ]
         return self
 
     def transform(self, frame):
-        """Return (CSR TF-IDF, float32 embeddings) in input row order
-
-        Title columns precede abstract columns. Embeddings are None in TF-IDF-only mode
-        """
-        check_is_fitted(self, attributes=("vectorizers_", "fasttext_"))
-        sparse_blocks = []
-        dense_blocks = []
-        for field, vectorizer in self.vectorizers_.items():
+        """Return a CSR TF-IDF matrix in input row order, fields in TFIDF_FIELDS order"""
+        check_is_fitted(self, attributes="vectorizers_")
+        blocks = []
+        for field, vectorizer in self.vectorizers_:
             texts = frame[field].fillna("")
             if len(texts):
-                sparse_blocks.append(vectorizer.transform(texts))
+                blocks.append(vectorizer.transform(texts))
             else:
-                sparse_blocks.append(sparse.csr_matrix((0, len(vectorizer.vocabulary_))))
-            if self.fasttext_ is not None:
-                dense_blocks.append(_field_embeddings(texts, self.fasttext_.wv))
-        embeddings = np.hstack(dense_blocks) if dense_blocks else None
-        return sparse.hstack(sparse_blocks, format="csr"), embeddings
+                blocks.append(sparse.csr_matrix((0, len(vectorizer.vocabulary_))))
+        return sparse.hstack(blocks, format="csr")

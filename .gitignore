@@ -12,3 +12,6 @@ __pycache__/
 
 # PyCharm project files
 /.idea/
+
+# Feature matrices rebuilt by notebooks/nlp_pipeline.ipynb
+output/nlp_features_labelled/

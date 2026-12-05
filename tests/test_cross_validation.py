@@ -47,9 +47,9 @@ class CrossValidationTest(unittest.TestCase):
             def predict_proba(self, indices):
                 return pd.DataFrame(0.6, index=range(len(indices)), columns=cv.TARGETS)
 
-        def features(train, held_out, use_fasttext):
+        def features(train, held_out):
             self.assertFalse(set(train.index) & set(held_out.index))
-            return (train.index,), (held_out.index,)
+            return train.index, held_out.index
 
         assignments = self.frame[["patent_id"]].copy()
         groups = cv.abstract_groups(self.frame["abstract"])

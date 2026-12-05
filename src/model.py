@@ -9,10 +9,8 @@ Phase 2 adds independent claims
 """
 
 import pandas as pd
-from scipy import sparse
 from sklearn.exceptions import NotFittedError
 from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import StandardScaler
 from sklearn.utils.validation import check_consistent_length
 
 
@@ -21,7 +19,7 @@ TARGETS = ("ai_presence", *ROLES)
 
 
 class HierarchicalPatentClassifier:
-    """Use Phase1FeatureExtractor outputs and labels in the same row order"""
+    """Use Phase1FeatureExtractor TF-IDF outputs and labels in the same row order"""
 
     def __init__(self, *, C=None, class_weight=None):
         """Accept per-target mappings keyed by ai_presence or a role name
@@ -31,11 +29,10 @@ class HierarchicalPatentClassifier:
         self.C = {} if C is None else C
         self.class_weight = {} if class_weight is None else class_weight
 
-    def fit(self, tfidf, embeddings, labels):
-        """Fit the scaler and classifiers using the supplied training rows"""
-        check_consistent_length(tfidf, embeddings, labels)
-        scaler = None if embeddings is None else StandardScaler().fit(embeddings)
-        features = self._combine_features(tfidf, embeddings, scaler)
+    def fit(self, tfidf, labels):
+        """Fit the classifiers using the supplied training rows"""
+        check_consistent_length(tfidf, labels)
+        features = tfidf.tocsr()
         has_ai = labels["status"].eq("labeled").to_numpy()
         models = {"ai_presence": self._fit_binary("ai_presence", features, has_ai)}
         role_features = features[has_ai]
@@ -43,17 +40,8 @@ class HierarchicalPatentClassifier:
             models[role] = self._fit_binary(
                 role, role_features, labels[role].to_numpy()[has_ai]
             )
-        self.scaler_ = scaler
         self.models_ = models
         return self
-
-    @staticmethod
-    def _combine_features(tfidf, embeddings, scaler):
-        if (embeddings is None) != (scaler is None):
-            raise ValueError("Embedding inputs must match the training feature set")
-        if scaler is None:
-            return tfidf.tocsr()
-        return sparse.hstack((tfidf, scaler.transform(embeddings)), format="csr")
 
     def _fit_binary(self, target, features, labels):
         return LogisticRegression(
@@ -63,21 +51,21 @@ class HierarchicalPatentClassifier:
             max_iter=1000,
         ).fit(features, labels)
 
-    def predict_proba(self, tfidf, embeddings):
+    def predict_proba(self, tfidf):
         """Return AI presence and conditional role scores for every row"""
         if not hasattr(self, "models_"):
             raise NotFittedError("Fit the classifier before predicting")
-        features = self._combine_features(tfidf, embeddings, self.scaler_)
+        features = tfidf.tocsr()
         return pd.DataFrame(
             {target: self.models_[target].predict_proba(features)[:, 1] for target in TARGETS}
         )
 
-    def predict(self, tfidf, embeddings, *, thresholds=None):
+    def predict(self, tfidf, *, thresholds=None):
         """Return boolean no_ai, role, and context_only columns in row order
 
         Thresholds are keyed by target and default to 0.5
         """
-        return self.labels_from_proba(self.predict_proba(tfidf, embeddings), thresholds)
+        return self.labels_from_proba(self.predict_proba(tfidf), thresholds)
 
     @staticmethod
     def labels_from_proba(scores, thresholds=None):
