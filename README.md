@@ -137,3 +137,14 @@ The following results were obtained using titles, abstracts and claim snippets o
 The pooled macro F1 is 0.696.
 
 The pooled metrics CSV scores all held-out predictions together. The fold summary CSV reports the mean and sample standard deviation across the outer folds.
+
+Generate the report figures from the saved evaluations and feature weight CSV.
+
+```bash
+python plot_results.py
+```
+
+The script checks that the three sets of metrics correspond to the same 14,679 documents and
+writes `category_f1.pdf` and `feature_coefficients.pdf` to `output/figures/`. It uses the claims
+results in `output/evaluation/with_claims/` when available and otherwise reads the verified
+results in `output/phase2/with_claims/`.
