@@ -209,13 +209,9 @@ def fold_summary(results):
 def main():
     """Run grouped cross-validation and write predictions and metrics"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--input", type=Path, default=Path("output/ai_patents_2022_2025_labeled.parquet")
-    )
-    parser.add_argument(
-        "--folds", type=Path, default=Path("output/phase1_oof_predictions.parquet")
-    )
-    parser.add_argument("--output-dir", type=Path, default=Path("output"))
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--folds", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     frame = pd.read_parquet(args.input)
     assignments = pd.read_parquet(args.folds, columns=["patent_id", "outer_fold", "abstract_group"])
@@ -225,7 +221,7 @@ def main():
         "packages": {dist.metadata["Name"]: dist.version for dist in distributions()},
     }
     name = "tfidf_claims" if "claims" in frame.columns else "tfidf"
-    prefix = args.output_dir / f"phase1_{name}_shared"
+    prefix = args.output_dir / f"{name}_shared"
     predictions_path = prefix.with_name(f"{prefix.name}_oof.parquet")
     metrics_path = prefix.with_name(f"{prefix.name}_metrics.csv")
     fold_summary_path = prefix.with_name(f"{prefix.name}_fold_summary.csv")

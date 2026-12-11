@@ -4,8 +4,8 @@
 2. If AI is present, four logistic regressions independently predict Core method,
    Enabler, Embedded and Tool. If none is positive, assign Context only
 
-Phase 1 uses the title and abstract
-Phase 2 adds keyword-centered claim snippets
+The classifier supports titles and abstracts with an optional separate
+field for keyword-centered claim snippets
 """
 
 import pandas as pd

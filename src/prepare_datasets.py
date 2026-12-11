@@ -1,4 +1,4 @@
-"""Prepare paired Phase 2 inputs with python -m src.prepare_phase2"""
+"""Prepare patent datasets with python -m src.prepare_datasets"""
 
 import re
 from bisect import bisect_left, bisect_right
@@ -170,7 +170,7 @@ def _join_labels(labels_path, grants_path, applications_path, expected_labels):
     return joined.drop(columns="_merge")
 
 
-def prepare_phase2(
+def prepare_datasets(
     labels_path,
     grants_path,
     applications_path,
@@ -178,7 +178,7 @@ def prepare_phase2(
     *,
     expected_labels=EXPECTED_LABELS,
 ):
-    """Write the paired Phase 2 datasets and shared abstract-based folds"""
+    """Write the text datasets and shared abstract-based folds"""
     joined = _join_labels(labels_path, grants_path, applications_path, expected_labels)
     print(f"Matched all {len(joined):,} labels exactly once", flush=True)
 
@@ -207,12 +207,12 @@ def prepare_phase2(
 
 
 def main():
-    """Prepare the Phase 2 files using the repository data paths"""
-    prepare_phase2(
+    """Prepare the datasets using the repository data paths"""
+    prepare_datasets(
         Path("data/labels_claims.parquet"),
         Path("data/grants.parquet"),
         Path("output/ai_withclaims_2024_2025.parquet"),
-        Path("data/phase2"),
+        Path("data/prepared"),
     )
 
 

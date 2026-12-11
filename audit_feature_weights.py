@@ -11,7 +11,7 @@ from src.model import TARGETS, HierarchicalPatentClassifier
 
 
 ROOT = Path(__file__).resolve().parent
-DATA = ROOT / "data" / "phase2"
+DATA = ROOT / "data" / "prepared"
 OUTPUT = ROOT / "output" / "feature_weights" / "top_feature_weights.csv"
 
 
