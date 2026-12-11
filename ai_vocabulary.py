@@ -1,13 +1,13 @@
-"""AI vocabulary for filtering semiconductor / chip patents.
+"""AI vocabulary for filtering semiconductor and chip patents
 
 Matching rules (applied in filter_granted_patents_2016_25.ipynb):
-- terms are matched case-insensitively with word boundaries;
-- a space or hyphen in a term matches any run of spaces/hyphens ("machine-learning");
-- a plural is optional on the last word ("neural networks", "memories");
+- terms are matched case-insensitively with word boundaries
+- a space or hyphen in a term matches any run of spaces or hyphens ("machine-learning")
+- a plural is optional on the last word ("neural networks", "memories")
 - the longest term wins: a term nested inside a longer match is not counted, while a term
-  that extends past it is ("machine learning-based placement" -> both terms);
-- ACRONYMS are matched case-sensitively, after removing the ACRONYM_FALSE_CONTEXTS;
-- AMBIGUOUS terms are excluded by default (INCLUDE_AMBIGUOUS in the notebook).
+  that extends past it is counted ("machine learning-based placement" matches both terms)
+- ACRONYMS are matched case-sensitively after removing ACRONYM_FALSE_CONTEXTS
+- AMBIGUOUS terms are excluded by default (INCLUDE_AMBIGUOUS in the notebook)
 
 Deliberately left out because of false positives in semiconductor patents:
 - "GAN" (gallium nitride, GaN)               -> "generative adversarial network"
@@ -66,7 +66,7 @@ VOCABULARY = {
         "inference mode",
         "inference phase",
         "model inference",
-        # training data; "teacher data" is the usual translation in JP applications
+        # "teacher data" is the usual translation in Japanese applications
         "training data",
         "training dataset",
         "training set",
@@ -77,8 +77,7 @@ VOCABULARY = {
         "labelled data",
         "pre-trained",
         "pretrained",
-        # bare forms: in titles and abstracts of chip patents they almost always mean machine learning
-        # (checked on the 2024 sample); terms such as "machine learning" still win when longer
+        # Bare forms usually denote machine learning in the 2024 chip patent sample
         "learning",
         "learn",
         "learned",
@@ -266,8 +265,7 @@ VOCABULARY = {
         "synapse circuit",
         "synapse element",
         "synapse cell",
-        # bare "synaptic" is neuromorphic in these patents; bare "synapse" is also a product name
-        # in descriptions (Horiba "Synapse" CCD detector, SPTS "Synapse" etch system)
+        # Bare "synaptic" is neuromorphic here, while "synapse" is also a product name
         "synaptic",
         "neuron device",
         "neuron element",
@@ -313,7 +311,7 @@ VOCABULARY = {
     ],
 }
 
-# Matched case-sensitively, with word boundaries and an optional plural "s".
+# Match case-sensitively with word boundaries and an optional plural "s"
 ACRONYMS = [
     "AI",
     "GenAI",
@@ -336,7 +334,7 @@ ACRONYMS = [
     "kNN",
 ]
 
-# Close to AI hardware or AI-for-manufacturing, but common outside AI. Excluded by default.
+# Exclude terms that are also common outside AI by default
 AMBIGUOUS = [
     # compute-in-memory and MAC units often serve neural networks, but the terms do not name AI
     "compute-in-memory",
@@ -387,12 +385,11 @@ AMBIGUOUS = [
     "analog computing",
 ]
 
-# Contexts where an acronym does NOT mean AI. Matches of these patterns (case-sensitive) are blanked
-# out before ACRONYMS are matched; each list is only run on texts that contain its acronym.
+# Mask these contexts before matching the corresponding acronyms
 ACRONYM_FALSE_CONTEXTS = {
     # "AI" is often a typo for aluminium "Al", a label in chemical formulas or a variable name
     "AI": [
-        r"\(AI\)",                                     # aluminum (AI), Formula (AI); "artificial intelligence (AI)" is caught anyway
+        r"\(AI\)",                                     # Aluminum and formula labels
         r"\(AI(?=[,;])",                                # cathode (AI, 2000 A)
         r"(?<=[/:])AI\b",                              # Ti/AI/TiN, Au:AI
         r"\bAI(?=[/:(])",                              # AI/ITO, AI:Ge, *-AI(R1)
@@ -405,8 +402,8 @@ ACRONYM_FALSE_CONTEXTS = {
         r"\bAI(?=[-\u2013\u2014][A-Z][a-z]?\b)",          # alloys: AI-Li, AI-Si
         r"(?<=\b[A-Z][-\u2013\u2014])AI\b",               # N-AI
         r"(?<=\b[A-Z][a-z][-\u2013\u2014])AI\b",          # Ti-AI-Ti
-        r"(?<=[\u00d7*=+\u00b7])AI\b|\bAI(?=\s*[\u00d7*=+\u00b7])",  # formula variables: V×AI×t
-        r"(?<=[\u201c\"'])AI(?=[\u201d\"'])",                # quoted labels: items “AI”
+        r"(?<=[\u00d7*=+\u00b7])AI\b|\bAI(?=\s*[\u00d7*=+\u00b7])",  # Formula variables
+        r"(?<=[\u201c\"'])AI(?=[\u201d\"'])",           # Quoted labels
         r"\bAI(?=[\s-]+(?i:alloy|bonding|wire|wiring|foil|film|electrode|pad|paste|powder|cathode|anode|complex|"
         r"layer|reflector|target|doped)s?\b)",           # AI wiring, AI BONDING WIRE, AI cathode, AI complex, AI-doped
     ],

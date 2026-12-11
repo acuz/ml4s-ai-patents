@@ -5,7 +5,7 @@
    Enabler, Embedded and Tool. If none is positive, assign Context only
 
 Phase 1 uses the title and abstract
-Phase 2 adds independent claims
+Phase 2 adds keyword-centered claim snippets
 """
 
 import pandas as pd
@@ -44,6 +44,7 @@ class HierarchicalPatentClassifier:
         return self
 
     def _fit_binary(self, target, features, labels):
+        """Fit the logistic regression for an AI status or role target"""
         return LogisticRegression(
             C=self.C.get(target, 1.0),
             class_weight=self.class_weight.get(target),

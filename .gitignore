@@ -1,18 +1,19 @@
-ai_model_predictions.csv
+# Local datasets and generated results
+/data/*
+!/data/README.md
+!/data/patentsview/
+/output/
 /ai_model_predictions.csv
-data/pregrant/
-data/descriptions_2024_2025/
-data/
 
-# OS and Python/Jupyter files
-.DS_Store
+# Python and Jupyter files
 .venv*/
 __pycache__/
 .ipynb_checkpoints/
+.pytest_cache/
+*.pyc
 
-# PyCharm project files
+# OS and IDE files
+.DS_Store
+Thumbs.db
 /.idea/
-
-# Feature matrices rebuilt by notebooks/nlp_pipeline.ipynb
-output/nlp_features_labelled/
-output/*
+/.vscode/

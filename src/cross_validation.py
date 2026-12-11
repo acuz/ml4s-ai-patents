@@ -34,6 +34,7 @@ def abstract_groups(abstracts):
     parents = list(range(len(unique)))
 
     def root(index):
+        """Find the representative of an abstract group and compress the path"""
         while parents[index] != index:
             parents[index] = parents[parents[index]]
             index = parents[index]
@@ -56,6 +57,7 @@ def abstract_groups(abstracts):
 
 
 def true_labels(frame):
+    """Derive evaluation categories from the annotated AI status and roles"""
     has_ai = frame["status"].eq("labeled")
     labels = frame[list(ROLES)].astype(bool).where(has_ai, False, axis=0)
     labels["no_ai"] = ~has_ai
@@ -72,11 +74,13 @@ def grouped_splits(labels, groups, n_splits):
 
 
 def _fit_features(train, validation):
+    """Fit the text vocabulary on training rows and transform both splits"""
     extractor = PatentFeatureExtractor().fit(train)
     return extractor.transform(train), extractor.transform(validation)
 
 
 def _fit_model(features, labels, config):
+    """Fit one hierarchical classifier with the selected per-target settings"""
     return HierarchicalPatentClassifier(
         C={target: choice[0] for target, choice in config.items()},
         class_weight={target: choice[1] for target, choice in config.items()},
@@ -84,15 +88,18 @@ def _fit_model(features, labels, config):
 
 
 def _predict(scores, config):
+    """Apply the selected thresholds to the hierarchical scores"""
     thresholds = {target: choice[2] for target, choice in config.items()}
     return HierarchicalPatentClassifier.labels_from_proba(scores, thresholds)
 
 
 def _macro_f1(truth, predictions):
+    """Average F1 across categories with zero for undefined scores"""
     return f1_score(truth, predictions, average="macro", zero_division=0)
 
 
 def _shared_search(inner_scores, truth):
+    """Select the shared settings with the highest inner-fold macro F1"""
     choice = max(
         CHOICES,
         key=lambda choice: _macro_f1(
@@ -103,6 +110,7 @@ def _shared_search(inner_scores, truth):
 
 
 def _select_parameters(frame, truth, groups):
+    """Tune shared settings using grouped inner-fold predictions"""
     inner_scores = {
         params: pd.DataFrame(index=range(len(frame)), columns=TARGETS, dtype=float)
         for params in MODEL_GRID
@@ -118,6 +126,7 @@ def _select_parameters(frame, truth, groups):
 
 
 def _align_folds(frame, assignments):
+    """Validate saved fold assignments and align them to the input patent order"""
     columns = ["patent_id", "outer_fold", "abstract_group"]
     assignments = assignments[columns]
     if not frame["patent_id"].is_unique or not assignments["patent_id"].is_unique:
@@ -171,6 +180,7 @@ def cross_validate(frame, assignments):
 
 
 def category_metrics(results):
+    """Compute pooled metrics for each category from held-out predictions"""
     truth = results[[f"true_{label}" for label in LABELS]]
     predictions = results[[f"pred_{label}" for label in LABELS]]
     precision, recall, f1, support = precision_recall_fscore_support(
@@ -182,7 +192,22 @@ def category_metrics(results):
     )
 
 
+def fold_summary(results):
+    """Summarize category metrics and macro F1 across outer folds"""
+    fold_metrics = []
+    for _, fold_results in results.groupby("outer_fold"):
+        metrics = category_metrics(fold_results)[["precision", "recall", "f1"]]
+        metrics.loc["macro_f1", "f1"] = metrics["f1"].mean()
+        fold_metrics.append(metrics)
+
+    by_category = pd.concat(fold_metrics).groupby(level="category", sort=False)
+    return by_category.mean().add_suffix("_mean").join(
+        by_category.std(ddof=1).add_suffix("_std")
+    )
+
+
 def main():
+    """Run grouped cross-validation and write predictions and metrics"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--input", type=Path, default=Path("output/ai_patents_2022_2025_labeled.parquet")
@@ -203,9 +228,11 @@ def main():
     prefix = args.output_dir / f"phase1_{name}_shared"
     predictions_path = prefix.with_name(f"{prefix.name}_oof.parquet")
     metrics_path = prefix.with_name(f"{prefix.name}_metrics.csv")
+    fold_summary_path = prefix.with_name(f"{prefix.name}_fold_summary.csv")
     versions_path = prefix.with_name(f"{prefix.name}_versions.json")
     inputs = {args.input.resolve(), args.folds.resolve()}
-    if any(path.resolve() in inputs for path in (predictions_path, metrics_path, versions_path)):
+    output_paths = (predictions_path, metrics_path, versions_path, fold_summary_path)
+    if any(path.resolve() in inputs for path in output_paths):
         raise ValueError("Outputs must be separate from the inputs")
 
     print("Evaluating TF-IDF features with shared tuning", flush=True)
@@ -214,11 +241,15 @@ def main():
     results.to_parquet(predictions_path, index=False)
     metrics = category_metrics(results)
     metrics.to_csv(metrics_path)
+    summary = fold_summary(results)
+    summary.to_csv(fold_summary_path, na_rep="")
     versions_path.write_text(
         json.dumps(versions, indent=2, sort_keys=True) + "\n", encoding="ascii"
     )
     print(metrics.to_string(float_format=lambda value: f"{value:.4f}"))
-    print(f"Out-of-fold macro F1 {metrics['f1'].mean():.4f}")
+    print(f"Pooled out-of-fold macro F1 {metrics['f1'].mean():.4f}")
+    macro = summary.loc["macro_f1"]
+    print(f"Mean fold macro F1 {macro['f1_mean']:.4f} (sample SD {macro['f1_std']:.4f})")
 
 
 if __name__ == "__main__":

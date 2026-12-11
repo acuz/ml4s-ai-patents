@@ -1,3 +1,5 @@
+"""Tests for hierarchical patent classification"""
+
 import unittest
 from unittest.mock import patch
 
@@ -9,7 +11,9 @@ from src.model import HierarchicalPatentClassifier, ROLES
 
 
 class HierarchicalPatentClassifierTest(unittest.TestCase):
+    """Check role fitting and hierarchical predictions"""
     def test_prediction_gates_roles_and_assigns_context(self):
+        """Check that AI status gates roles and determines the context fallback"""
         scores = pd.DataFrame(
             {
                 "ai_presence": [0.4, 0.5, 0.8],
@@ -34,6 +38,7 @@ class HierarchicalPatentClassifierTest(unittest.TestCase):
         self.assertTrue(adjusted["no_ai"].all())
 
     def test_fit_uses_only_labeled_rows_for_roles(self):
+        """Check that role models fit only rows with positive AI status"""
         tfidf = sparse.eye(4, format="csr")
         labels = pd.DataFrame(
             {

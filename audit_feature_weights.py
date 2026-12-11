@@ -16,7 +16,7 @@ OUTPUT = ROOT / "output" / "feature_weights" / "top_feature_weights.csv"
 
 
 def feature_weights(extractor, classifier):
-    # Follow the column order used by the extractor
+    """Map each coefficient to its field, analyzer and n-gram"""
     features = pd.MultiIndex.from_tuples(
         [
             (field, vectorizer.analyzer, ngram)
@@ -32,6 +32,7 @@ def feature_weights(extractor, classifier):
 
 
 def top_weights(fold_weights):
+    """Rank mean weights for features with a consistent sign across folds"""
     rows = []
     for target in TARGETS:
         # Missing features and zero weights fail both sign checks
@@ -53,6 +54,7 @@ def top_weights(fold_weights):
 
 
 def main():
+    """Refit the saved folds and write the coefficient audit"""
     frame = pd.read_parquet(DATA / "with_claims.parquet").reset_index(drop=True)
     if "claims" not in frame:
         raise ValueError("Expected a claims column in with_claims.parquet")

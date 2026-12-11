@@ -23,7 +23,7 @@ CHARS = {
     "max_features": 30000,
     "sublinear_tf": True,
 }
-# One or more vectorizers per field. Claims are used only when the input has them
+# Add claim vectorizers only when the input includes a claims column
 TFIDF_FIELDS = {
     "title": [{**WORDS, "max_features": 5000}],
     "abstract": [{**WORDS, "max_features": 30000}, CHARS],
