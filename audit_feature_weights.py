@@ -6,7 +6,7 @@ import pandas as pd
 from threadpoolctl import threadpool_limits
 
 from src.cross_validation import _align_folds, _macro_f1, true_labels
-from src.features import Phase1FeatureExtractor
+from src.features import PatentFeatureExtractor
 from src.model import TARGETS, HierarchicalPatentClassifier
 
 
@@ -65,7 +65,7 @@ def main():
         for fold in range(1, 6):
             held_out = assignments["outer_fold"].eq(fold)
             train, test = frame.loc[~held_out], frame.loc[held_out]
-            extractor = Phase1FeatureExtractor().fit(train)
+            extractor = PatentFeatureExtractor().fit(train)
             classifier = HierarchicalPatentClassifier(
                 C=dict.fromkeys(TARGETS, 10.0),
                 class_weight=dict.fromkeys(TARGETS, "balanced"),

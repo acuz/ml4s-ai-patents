@@ -15,7 +15,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.preprocessing import normalize
 from threadpoolctl import threadpool_limits
 
-from .features import Phase1FeatureExtractor, SEED
+from .features import PatentFeatureExtractor, SEED
 from .model import HierarchicalPatentClassifier, ROLES, TARGETS
 
 
@@ -72,7 +72,7 @@ def grouped_splits(labels, groups, n_splits):
 
 
 def _fit_features(train, validation):
-    extractor = Phase1FeatureExtractor().fit(train)
+    extractor = PatentFeatureExtractor().fit(train)
     return extractor.transform(train), extractor.transform(validation)
 
 

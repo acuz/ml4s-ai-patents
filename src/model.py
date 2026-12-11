@@ -19,7 +19,7 @@ TARGETS = ("ai_presence", *ROLES)
 
 
 class HierarchicalPatentClassifier:
-    """Use Phase1FeatureExtractor TF-IDF outputs and labels in the same row order"""
+    """Use PatentFeatureExtractor TF-IDF outputs and labels in the same row order"""
 
     def __init__(self, *, C=None, class_weight=None):
         """Accept per-target mappings keyed by ai_presence or a role name

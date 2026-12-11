@@ -1,6 +1,6 @@
 """AI vocabulary for filtering semiconductor / chip patents.
 
-Matching rules (applied in ai_patent_filter.ipynb):
+Matching rules (applied in filter_granted_patents_2016_25.ipynb):
 - terms are matched case-insensitively with word boundaries;
 - a space or hyphen in a term matches any run of spaces/hyphens ("machine-learning");
 - a plural is optional on the last word ("neural networks", "memories");

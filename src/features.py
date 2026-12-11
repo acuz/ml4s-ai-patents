@@ -33,7 +33,7 @@ OPTIONAL_FIELDS = {"claims"}
 SEED = 42
 
 
-class Phase1FeatureExtractor(BaseEstimator):
+class PatentFeatureExtractor(BaseEstimator):
     """Fit a fresh extractor on each training fold and reuse it for validation"""
 
     def fit(self, frame):

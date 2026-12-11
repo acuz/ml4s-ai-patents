@@ -2,10 +2,10 @@ import unittest
 
 import pandas as pd
 
-from src.features import Phase1FeatureExtractor
+from src.features import PatentFeatureExtractor
 
 
-class Phase1FeatureExtractorTest(unittest.TestCase):
+class PatentFeatureExtractorTest(unittest.TestCase):
     def setUp(self):
         texts = [
             ("Neural network chip", "A neural network accelerator processes images", "training a neural network model"),
@@ -14,8 +14,8 @@ class Phase1FeatureExtractorTest(unittest.TestCase):
         self.frame = pd.DataFrame(texts * 6, columns=["title", "abstract", "claims"])
 
     def test_claims_add_their_own_columns(self):
-        with_claims = Phase1FeatureExtractor().fit(self.frame)
-        without_claims = Phase1FeatureExtractor().fit(self.frame.drop(columns="claims"))
+        with_claims = PatentFeatureExtractor().fit(self.frame)
+        without_claims = PatentFeatureExtractor().fit(self.frame.drop(columns="claims"))
 
         fields = [field for field, _ in with_claims.vectorizers_]
         self.assertEqual(fields, ["title", "abstract", "abstract", "claims", "claims"])
@@ -26,7 +26,7 @@ class Phase1FeatureExtractorTest(unittest.TestCase):
         )
 
     def test_bigrams_and_validation_rows_share_columns(self):
-        extractor = Phase1FeatureExtractor().fit(self.frame)
+        extractor = PatentFeatureExtractor().fit(self.frame)
         title_words = extractor.vectorizers_[0][1].vocabulary_
         self.assertIn("neural network", title_words)
 
@@ -38,7 +38,7 @@ class Phase1FeatureExtractorTest(unittest.TestCase):
 
     def test_missing_required_text_column_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "abstract"):
-            Phase1FeatureExtractor().fit(self.frame.drop(columns="abstract"))
+            PatentFeatureExtractor().fit(self.frame.drop(columns="abstract"))
 
 
 if __name__ == "__main__":
