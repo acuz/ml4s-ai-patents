@@ -93,6 +93,15 @@ python -m src.cross_validation --input data/prepared/with_claims.parquet --folds
 Each evaluation writes `_oof.parquet` for held-out predictions, `_metrics.csv` for pooled scores,
 `_fold_summary.csv` for fold statistics, and `_versions.json` for the software environment.
 
+Run the majority baseline after preparing the data. For each outer fold, it predicts the most
+frequent complete label combination in the training set for every held-out document. It prints
+pooled category metrics and macro F1, plus the mean and sample standard deviation of fold macro
+F1. It writes `metrics.csv` and `fold_summary.csv` under `output/evaluation/majority_baseline/`.
+
+```bash
+python majority_baseline.py
+```
+
 Run the feature weight analysis. It writes `output/feature_weights/top_feature_weights.csv`.
 
 ```bash
