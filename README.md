@@ -26,8 +26,10 @@ Supervisor: Angelo Cuzzola (angelo.cuzzola@epfl.ch), STIP lab (Prof. Gaétan de 
 - `ai_vocabulary.py` defines the AI terms and acronym rules used to filter text.
 - `audit_feature_weights.py` compares classifier coefficients across folds.
 - [`data/README.md`](data/README.md) documents the original patent data sources.
+- `data/sample/` contains a small synthetic dataset to try the pipeline without the real data.
 
-Datasets and generated outputs are stored locally and excluded by the Git ignore rules.
+Datasets and generated outputs are stored locally and excluded by the Git ignore rules, except the
+synthetic sample in `data/sample/`.
 
 ## Installation
 
@@ -67,6 +69,25 @@ experiments requires these three files.
 - `output/ai_withclaims_2024_2025.parquet` contains titles, abstracts, and claims containing AI terms for the filtered patent applications published in 2024 and 2025.
 
 Part of the patent data used in this project was obtained from the USPTO through an account requiring registration and two-factor authentication. Given these access requirements, the datasets are not included in this repository. The original data sources and access instructions are documented in [data/README.md](data/README.md). For reproducibility purposes, please contact the project team regarding access to the exact datasets and corresponding labels.
+
+## Trying the pipeline on synthetic data
+
+`data/sample/` contains 600 synthetic documents in the format of the prepared datasets:
+`baseline.parquet`, `with_claims.parquet`, and `folds.parquet`. They make it possible to run the
+evaluation without access to the real data. The texts are generated from templates and contain no
+real patent text, the document IDs start with `SYN-`, and the labels follow simple rules. The scores
+therefore only show that the pipeline runs, not how well it works on real patents. Each command
+takes a few seconds.
+
+```bash
+python -m src.cross_validation --input data/sample/baseline.parquet --folds data/sample/folds.parquet --output-dir output/sample/baseline
+```
+
+```bash
+python -m src.cross_validation --input data/sample/with_claims.parquet --folds data/sample/folds.parquet --output-dir output/sample/with_claims
+```
+
+The other scripts read `data/prepared/` and need the real data.
 
 ## Reproducing the results
 

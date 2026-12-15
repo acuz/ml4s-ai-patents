@@ -1,6 +1,7 @@
 # Local datasets and generated results
 /data/*
 !/data/README.md
+!/data/sample/
 !/data/patentsview/
 /output/
 /ai_model_predictions.csv
