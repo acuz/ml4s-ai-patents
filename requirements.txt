@@ -6,3 +6,4 @@ pyarrow==25.0.1
 threadpoolctl==3.8.0
 joblib==1.6.0
 matplotlib==3.10.0
+gensim==4.4.0

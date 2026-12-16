@@ -25,6 +25,7 @@ Supervisor: Angelo Cuzzola (angelo.cuzzola@epfl.ch), STIP lab (Prof. Gaétan de 
 - `tests/` checks feature extraction, classification, and cross-validation.
 - `ai_vocabulary.py` defines the AI terms and acronym rules used to filter text.
 - `audit_feature_weights.py` compares classifier coefficients across folds.
+- `compare_features.py` compares the feature choices made during the project, including fastText embeddings, on the same folds.
 - [`data/README.md`](data/README.md) documents the original patent data sources.
 - `data/sample/` contains a small synthetic dataset to try the pipeline without the real data.
 
@@ -182,3 +183,17 @@ The script writes `literature.pdf` to `output/figures/` using
 the scores reported in Table II of our report and the results
 from [Bonnici (2025)](https://aaltodoc.aalto.fi/bitstreams/6ba33f3d-a88f-4526-8002-190054600ccc/download), Tables 4.10–4.12. No patent data are
 required. Each panel represents a separate classification task.
+
+Compare the feature choices made during the project and generate the feature comparison figure.
+It runs six setups through the same nested cross-validation, with the same folds and tuning: the
+first model (single-word TF-IDF, with and without fastText embeddings trained on each training
+fold), then each change that led to the final model. With `--jobs 3`, it runs three setups at a
+time and takes about 15 minutes.
+
+```bash
+python compare_features.py --jobs 3
+```
+
+The script writes the held-out predictions and `summary.csv` (pooled, mean, and per-fold macro F1)
+to `output/feature_comparison/`, and `feature_comparison.pdf` to `output/figures/`. It reuses
+saved predictions that cover the same documents, unless `--force` is given.
