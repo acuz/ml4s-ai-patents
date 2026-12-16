@@ -171,3 +171,14 @@ The script checks that the three sets of metrics correspond to the same 14,679 d
 writes `category_f1.pdf` and `feature_coefficients.pdf` to `output/figures/`. It uses the claims
 results in `output/evaluation/with_claims/` when available and otherwise reads the verified
 results in `output/phase2/with_claims/`.
+
+Generate the literature comparison figure:
+
+```bash
+python plot_literature.py
+```
+
+The script writes `literature.pdf` to `output/figures/` using
+the scores reported in Table II of our report and the results
+from [Bonnici (2025)](https://aaltodoc.aalto.fi/bitstreams/6ba33f3d-a88f-4526-8002-190054600ccc/download), Tables 4.10–4.12. No patent data are
+required. Each panel represents a separate classification task.
